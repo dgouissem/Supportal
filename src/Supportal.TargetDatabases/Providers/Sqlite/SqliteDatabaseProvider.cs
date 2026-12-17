@@ -31,7 +31,7 @@ public class SqliteDialect : ISqlDialect
 public class SqliteDatabaseProvider : IDatabaseProvider
 {
     public DatabaseProviderType ProviderType => DatabaseProviderType.Sqlite;
-    public bool IsProductionReady => false;
+    public virtual bool IsProductionReady => false;
     public bool SupportsStoredProcedures => false;
     public ISqlDialect Dialect { get; } = new SqliteDialect();
 

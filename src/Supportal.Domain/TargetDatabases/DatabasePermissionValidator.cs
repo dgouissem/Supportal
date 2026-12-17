@@ -19,7 +19,7 @@ public class DatabasePermissionValidator : IDatabasePermissionValidator, IScoped
     private readonly ICurrentUser _currentUser;
     private readonly IPermissionChecker _permissionChecker;
     private readonly IRepository<DatabaseContextPermission, Guid> _grantRepository;
-    private readonly Dictionary<Guid, ContextAccess> _cache = new();
+    private readonly Dictionary<(Guid? UserId, Guid ContextId), ContextAccess> _cache = new();
 
     public DatabasePermissionValidator(
         ICurrentUser currentUser,
@@ -33,7 +33,8 @@ public class DatabasePermissionValidator : IDatabasePermissionValidator, IScoped
 
     public virtual async Task<ContextAccess> GetAccessAsync(Guid contextId)
     {
-        if (_cache.TryGetValue(contextId, out var cached))
+        // Keyed by user as well: CurrentUser.Change can switch identity inside one scope.
+        if (_cache.TryGetValue((_currentUser.Id, contextId), out var cached))
         {
             return cached;
         }
@@ -65,7 +66,7 @@ public class DatabasePermissionValidator : IDatabasePermissionValidator, IScoped
                 Roles = roles
             };
 
-        _cache[contextId] = access;
+        _cache[(_currentUser.Id, contextId)] = access;
         return access;
     }
 

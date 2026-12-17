@@ -7,7 +7,7 @@ using Volo.Abp.Domain.Repositories;
 
 namespace Supportal.Queries;
 
-[Authorize(SupportalPermissions.Queries.Manage)]
+[Authorize(SupportalPermissions.Queries.Default)]
 public class QueryManagementAppService : SupportalAppService, IQueryManagementAppService
 {
     private readonly IRepository<PredefinedQuery, Guid> _repository;
@@ -24,14 +24,17 @@ public class QueryManagementAppService : SupportalAppService, IQueryManagementAp
         _queryManager = queryManager;
     }
 
+    [Authorize(SupportalPermissions.Queries.Manage)]
     public virtual async Task<ListResultDto<PredefinedQueryDto>> GetListAsync(Guid contextId)
     {
         var queries = await AsyncExecuter.ToListAsync((await _repository.WithDetailsAsync()).Where(q => q.DatabaseContextId == contextId));
         return new ListResultDto<PredefinedQueryDto>(queries.OrderBy(q => q.Category).ThenBy(q => q.Name).Select(q => q.ToDto()).ToList());
     }
 
+    [Authorize(SupportalPermissions.Queries.Manage)]
     public virtual async Task<PredefinedQueryDto> GetAsync(Guid contextId, Guid id) => (await GetEntityAsync(contextId, id)).ToDto();
 
+    [Authorize(SupportalPermissions.Queries.Manage)]
     public virtual async Task<PredefinedQueryDto> CreateAsync(Guid contextId, CreatePredefinedQueryDto input)
     {
         var query = await _queryManager.CreateAsync(contextId, input.Code, input.Name, input.Kind);
@@ -42,6 +45,7 @@ public class QueryManagementAppService : SupportalAppService, IQueryManagementAp
         return query.ToDto();
     }
 
+    [Authorize(SupportalPermissions.Queries.Manage)]
     public virtual async Task<PredefinedQueryDto> UpdateAsync(Guid contextId, Guid id, UpdatePredefinedQueryDto input)
     {
         var query = await GetEntityAsync(contextId, id);
@@ -51,6 +55,7 @@ public class QueryManagementAppService : SupportalAppService, IQueryManagementAp
         return query.ToDto();
     }
 
+    [Authorize(SupportalPermissions.Queries.Manage)]
     public virtual async Task<PredefinedQueryDto> AddVersionAsync(Guid contextId, Guid id, CreateQueryVersionDto input)
     {
         var query = await GetEntityAsync(contextId, id);
@@ -59,6 +64,7 @@ public class QueryManagementAppService : SupportalAppService, IQueryManagementAp
         return query.ToDto();
     }
 
+    [Authorize(SupportalPermissions.Queries.Manage)]
     public virtual async Task<PredefinedQueryDto> SubmitVersionAsync(Guid contextId, Guid id, int versionNumber)
     {
         var query = await GetEntityAsync(contextId, id);
@@ -85,6 +91,7 @@ public class QueryManagementAppService : SupportalAppService, IQueryManagementAp
         return query.ToDto();
     }
 
+    [Authorize(SupportalPermissions.Queries.Manage)]
     public virtual async Task<PredefinedQueryDto> ActivateAsync(Guid contextId, Guid id)
     {
         var query = await GetEntityAsync(contextId, id);
@@ -93,6 +100,7 @@ public class QueryManagementAppService : SupportalAppService, IQueryManagementAp
         return query.ToDto();
     }
 
+    [Authorize(SupportalPermissions.Queries.Manage)]
     public virtual async Task<PredefinedQueryDto> DeactivateAsync(Guid contextId, Guid id)
     {
         var query = await GetEntityAsync(contextId, id);
