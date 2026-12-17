@@ -200,30 +200,35 @@ public class DataCorrectionManager : SupportalDomainService
         return await _riskClassifier.ClassifyAsync(context, operation, baseRisk, alwaysApprove, objectMax, globalMax);
     }
 
-    /// <summary>Re-classifies and submits. Returns the assessment so callers can decide whether to execute immediately.</summary>
-    public virtual async Task<RiskAssessment> SubmitAsync(DataCorrectionRequest request)
+    /// <summary>Classifies a prepared request against the current context and object policy, without changing it.</summary>
+    public virtual async Task<RiskAssessment> AssessAsync(DataCorrectionRequest request)
     {
         var context = await _contextRepository.GetAsync(request.DatabaseContextId);
+        if (request.Operation == CorrectionOperationType.ExecuteQuery)
+        {
+            var query = await _queryRepository.GetAsync(request.PredefinedQueryId!.Value);
+            return await ClassifyAsync(context, request.Operation, query.RiskLevel, false, int.MaxValue);
+        }
+
+        var table = await _tableRepository.GetAsync(request.AuthorizedTableId!.Value);
+        return await ClassifyAsync(context, request.Operation, table.RiskLevel, table.AlwaysRequireApproval, table.MaxAffectedRecords);
+    }
+
+    /// <summary>
+    /// Submits a request with an assessment from <see cref="AssessAsync"/>. Callers check confirmation between the two,
+    /// so a refused confirmation leaves the request untouched.
+    /// </summary>
+    public virtual async Task SubmitAsync(DataCorrectionRequest request, RiskAssessment risk)
+    {
+        var context = await _contextRepository.GetAsync(request.DatabaseContextId);
+        await _writeSafetyChecker.EnsureWritesAllowedAsync(context);
         if (request.ContextConfigurationVersion != context.ConfigurationVersion)
         {
             request.RebindToContext(context);
         }
 
-        RiskAssessment risk;
-        if (request.Operation == CorrectionOperationType.ExecuteQuery)
-        {
-            var query = await _queryRepository.GetAsync(request.PredefinedQueryId!.Value);
-            risk = await ClassifyAsync(context, request.Operation, query.RiskLevel, false, int.MaxValue);
-        }
-        else
-        {
-            var table = await _tableRepository.GetAsync(request.AuthorizedTableId!.Value);
-            risk = await ClassifyAsync(context, request.Operation, table.RiskLevel, table.AlwaysRequireApproval, table.MaxAffectedRecords);
-        }
-
         request.Submit(risk.RiskLevel, risk.RequiresApproval);
         await _incidentValidator.TrackUsageAsync(request.IncidentReference);
-        return risk;
     }
 
     // ------------------------------------------------------------------ approval
@@ -262,6 +267,10 @@ public class DataCorrectionManager : SupportalDomainService
                 ? ContextCapability.Update
                 : ToCapability(ToRecordOperation(request.Operation));
             await _permissionValidator.CheckAsync(request.DatabaseContextId, capability);
+
+            // Kill switches apply at execution time too, so an approval granted before an incident cannot run during it.
+            // The request stays Approved and can run once writes are re-enabled.
+            await _writeSafetyChecker.EnsureWritesAllowedAsync(context);
 
             try
             {

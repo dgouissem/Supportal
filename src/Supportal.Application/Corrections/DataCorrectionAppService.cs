@@ -54,12 +54,14 @@ public class DataCorrectionAppService : SupportalAppService, IDataCorrectionAppS
     {
         var request = await GetOwnRequestAsync(id);
         var context = await _contextRepository.GetAsync(request.DatabaseContextId);
-        var risk = await _manager.SubmitAsync(request);
+        var risk = await _manager.AssessAsync(request);
 
         if (!risk.RequiresApproval)
         {
             EnsureConfirmed(context, risk.RequiresConfirmation, input.Confirmed, input.ConfirmationCode);
         }
+
+        await _manager.SubmitAsync(request, risk);
 
         await _repository.UpdateAsync(request, autoSave: true);
 

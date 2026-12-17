@@ -220,7 +220,8 @@ public class DatabaseContextAppService : SupportalAppService, IDatabaseContextAp
         // Users can be granted by id or user name; the grant is always stored by id.
         if (Guid.TryParse(providerKey, out var userId))
         {
-            _ = await _userRepository.GetAsync(userId);
+            _ = await _userRepository.FindAsync(userId)
+                ?? throw new UserFriendlyException(L["Supportal:UserNotFound", providerKey]);
             return userId.ToString();
         }
 
