@@ -61,7 +61,9 @@ public class DatabasePermissionValidator : IDatabasePermissionValidator, IScoped
                 CanExecuteQueries = grants.Any(g => g.CanExecuteQueries),
                 CanExport = grants.Any(g => g.CanExportResults),
                 CanApprove = grants.Any(g => g.CanApprove),
-                CanViewSensitive = grants.Any(g => g.CanViewSensitiveData),
+                // Sensitive data needs both the context grant and the global permission, everywhere it is checked.
+                CanViewSensitive = grants.Any(g => g.CanViewSensitiveData)
+                                   && await _permissionChecker.IsGrantedAsync(SupportalPermissions.Records.ViewSensitive),
                 UserId = _currentUser.Id,
                 Roles = roles
             };

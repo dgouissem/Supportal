@@ -31,7 +31,6 @@
     "Permission:Configuration.Safety": "Safety switches (read-only mode, kill switch)",
     "Permission:Configuration.RiskPolicies": "Risk policies",
     "Permission:Configuration.Providers": "Database providers",
-
     "Supportal:Context:0001": "The database context was not found.",
     "Supportal:Context:0002": "The database context '{code}' is not active.",
     "Supportal:Context:0003": "You are not authorized for this operation on the selected database context.",
@@ -88,6 +87,8 @@
     "Supportal:Target:0001": "The target database returned an error: {reason}",
     "Supportal:Target:0002": "The target database did not respond in time.",
     "Supportal:Target:0003": "The target database is unavailable.",
-    "Supportal:Target:0004": "The change violates a constraint in the target database: {reason}"
+    "Supportal:Target:0004": "The change violates a constraint in the target database: {reason}",
+    "Supportal:Context:CodeImmutable": "A database context's code can't be changed after it is created.",
+    "Supportal:UserNotFound": "No user named {0} was found."
   }
 }

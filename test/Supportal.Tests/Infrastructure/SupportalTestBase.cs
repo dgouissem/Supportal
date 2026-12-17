@@ -110,7 +110,7 @@ public abstract class SupportalTestBase : AbpIntegratedTest<SupportalTestModule>
         await WithUnitOfWorkAsync(async () =>
         {
             var users = GetRequiredService<IIdentityUserRepository>();
-            foreach (var (id, name) in new[] { (EngineerId, "engineer"), (OutsiderId, "outsider"), (ApproverId, "approver") })
+            foreach (var (id, name) in new[] { (AdminId, "test-admin"), (EngineerId, "engineer"), (OutsiderId, "outsider"), (ApproverId, "approver") })
             {
                 if (await users.FindAsync(id) == null)
                 {

@@ -45,6 +45,12 @@ public class RiskClassifier : DomainService
     {
         var risk = baseRisk;
 
+        // A delete can't be undone from Supportal, so it always needs an explicit confirmation.
+        if (operation == CorrectionOperationType.Delete)
+        {
+            risk = Max(risk, RiskLevel.Medium);
+        }
+
         if (context.IsProduction)
         {
             risk = Max(risk, operation is CorrectionOperationType.Delete or CorrectionOperationType.ExecuteQuery
