@@ -13,6 +13,9 @@ using Volo.Abp.BackgroundWorkers;
 using Volo.Abp.Data;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.Sqlite;
+using Volo.Abp.FeatureManagement;
+using Volo.Abp.PermissionManagement;
+using Volo.Abp.SettingManagement;
 using Volo.Abp.Modularity;
 using Volo.Abp.Threading;
 using Volo.Abp.Uow;
@@ -35,6 +38,24 @@ public class SupportalTestModule : AbpModule
     {
         Configure<AbpBackgroundJobOptions>(o => o.IsJobExecutionEnabled = false);
         Configure<AbpBackgroundWorkerOptions>(o => o.IsEnabled = false);
+
+        // ABP saves static permission, setting and feature definitions from a background task at start-up.
+        // In tests that task races the seeder on the single in-memory SQLite connection, so turn it off.
+        Configure<PermissionManagementOptions>(o =>
+        {
+            o.SaveStaticPermissionsToDatabase = false;
+            o.IsDynamicPermissionStoreEnabled = false;
+        });
+        Configure<SettingManagementOptions>(o =>
+        {
+            o.SaveStaticSettingsToDatabase = false;
+            o.IsDynamicSettingStoreEnabled = false;
+        });
+        Configure<FeatureManagementOptions>(o =>
+        {
+            o.SaveStaticFeaturesToDatabase = false;
+            o.IsDynamicFeatureStoreEnabled = false;
+        });
         Configure<SupportalTargetDatabaseOptions>(o =>
         {
             o.HealthCheckInterval = TimeSpan.Zero;
@@ -67,15 +88,7 @@ public class SupportalTestModule : AbpModule
 
     public override void OnApplicationShutdown(ApplicationShutdownContext context)
     {
-        // Microsoft.Data.Sqlite can throw a NullReferenceException while closing an in-memory connection whose
-        // command list is still being cleaned up. Teardown only: the database is discarded either way.
-        try
-        {
-            _connection?.Dispose();
-        }
-        catch (NullReferenceException)
-        {
-        }
+        _connection?.Dispose();
     }
 
     private static SqliteConnection CreateDatabaseAndGetConnection()
