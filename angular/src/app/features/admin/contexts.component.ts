@@ -64,7 +64,7 @@ export function newContextInput(): CreateUpdateDatabaseContext {
       </div>
     </div>
 
-    <abp-modal [(visible)]="formOpen" [busy]="busy()" [options]="{ size: 'lg' }">
+    <abp-modal [visible]="formOpen()" (visibleChange)="formOpen.set($event)" [busy]="busy()" [options]="{ size: 'lg' }">
       <ng-template #abpHeader><h5>New database context</h5></ng-template>
       <ng-template #abpBody>
         <form id="context-form" #f="ngForm" (ngSubmit)="save()">
@@ -134,7 +134,7 @@ export class ContextsComponent implements OnInit {
   protected items = signal<DatabaseContext[]>([]);
   protected total = signal(0);
   protected busy = signal(false);
-  protected formOpen = false;
+  protected formOpen = signal(false);
   protected form = newContextInput();
   protected query: GetDatabaseContextsInput = { skipCount: 0, maxResultCount: 20 };
   protected environments = enumOptions(DatabaseEnvironment);
@@ -158,7 +158,7 @@ export class ContextsComponent implements OnInit {
 
   openCreate(): void {
     this.form = newContextInput();
-    this.formOpen = true;
+    this.formOpen.set(true);
   }
 
   save(): void {
@@ -168,7 +168,7 @@ export class ContextsComponent implements OnInit {
       .pipe(finalize(() => this.busy.set(false)))
       .subscribe(() => {
         this.toaster.success('Created as a draft. Test the connection, then activate it.');
-        this.formOpen = false;
+        this.formOpen.set(false);
         this.load(0);
         this.contextState.refresh();
       });

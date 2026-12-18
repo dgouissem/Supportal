@@ -1,0 +1,12 @@
+# Local development only: a SQL Server for Supportal's own database and the CrmDemo target database.
+# docker compose -f docker-compose.dev.yml up -d
+services:
+  sql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "Supp0rtal!Dev"
+    ports:
+      - "1433:1433"
+    volumes:
+      - ./samples:/samples:ro

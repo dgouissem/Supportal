@@ -50,7 +50,7 @@ import { CorrectionStatusComponent, EnvironmentBadgeComponent, PagerComponent, R
       </div>
     </div>
 
-    <abp-modal [(visible)]="detailOpen" [options]="{ size: 'lg' }" [suppressUnsavedChangesWarning]="true">
+    <abp-modal [visible]="detailOpen()" (visibleChange)="detailOpen.set($event)" [options]="{ size: 'lg' }" [suppressUnsavedChangesWarning]="true">
       <ng-template #abpHeader><h5>Correction request</h5></ng-template>
       <ng-template #abpBody>
         @if (current(); as r) {
@@ -107,7 +107,7 @@ export class CorrectionsComponent implements OnInit {
   protected total = signal(0);
   protected current = signal<(CorrectionRequest & { isMine: boolean }) | null>(null);
   protected busy = signal(false);
-  protected detailOpen = false;
+  protected detailOpen = signal(false);
   protected confirmed = false;
   protected code = '';
   protected query: GetCorrectionsInput = { onlyMine: true, skipCount: 0, maxResultCount: 20 };
@@ -133,7 +133,7 @@ export class CorrectionsComponent implements OnInit {
     this.code = '';
     this.api.getCorrection(r.id).subscribe(full => {
       this.current.set({ ...full, isMine: full.requesterId === this.config.getOne('currentUser')?.id });
-      this.detailOpen = true;
+      this.detailOpen.set(true);
     });
   }
 
@@ -156,7 +156,7 @@ export class CorrectionsComponent implements OnInit {
       .cancelCorrection(r.id)
       .pipe(finalize(() => this.busy.set(false)))
       .subscribe(() => {
-        this.detailOpen = false;
+        this.detailOpen.set(false);
         this.load(this.query.skipCount ?? 0);
       });
   }

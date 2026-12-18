@@ -140,14 +140,14 @@ type EditorMode = { kind: 'view' | 'edit' | 'create' | 'delete'; record?: Record
       </div>
     </sup-context-banner>
 
-    <abp-modal [(visible)]="editorOpen" [options]="{ size: 'lg' }" [suppressUnsavedChangesWarning]="true">
+    <abp-modal [visible]="editorOpen()" (visibleChange)="editorOpen.set($event)" [options]="{ size: 'lg' }" [suppressUnsavedChangesWarning]="true">
       <ng-template #abpHeader><h5>{{ editorTitle() }}</h5></ng-template>
       <ng-template #abpBody>
         @if (preview(); as p) {
           <sup-correction-review [preview]="p" (done)="afterChange($event)" />
         } @else if (editor(); as e) {
           @if (table(); as t) {
-            <sup-record-form [table]="t" [mode]="e.kind" [record]="e.record ?? null" (prepared)="preview.set($event)" (cancelled)="editorOpen = false" />
+            <sup-record-form [table]="t" [mode]="e.kind" [record]="e.record ?? null" (prepared)="preview.set($event)" (cancelled)="editorOpen.set(false)" />
           }
         }
       </ng-template>
@@ -164,7 +164,7 @@ export class ExplorerComponent {
   protected page = signal<RecordPage | null>(null);
   protected editor = signal<EditorMode | null>(null);
   protected preview = signal<CorrectionPreview | null>(null);
-  protected editorOpen = false;
+  protected editorOpen = signal(false);
   protected tableFilter = '';
   protected query: GetRecordsInput = this.emptyQuery();
   protected operators = enumOptions(FilterOperator);
@@ -187,7 +187,7 @@ export class ExplorerComponent {
         this.table.set(null);
         this.page.set(null);
         this.navigation.set([]);
-        this.editorOpen = false;
+        this.editorOpen.set(false);
         if (id) {
           this.api.getNavigation(id).subscribe(r => {
             if (this.state.selectedId() === id) this.navigation.set(r.items);
@@ -250,11 +250,11 @@ export class ExplorerComponent {
   openEditor(mode: EditorMode): void {
     this.preview.set(null);
     this.editor.set(mode);
-    this.editorOpen = true;
+    this.editorOpen.set(true);
   }
 
   afterChange(result: CorrectionRequest | null): void {
-    this.editorOpen = false;
+    this.editorOpen.set(false);
     this.preview.set(null);
     if (result) this.search(this.query.skipCount);
   }
