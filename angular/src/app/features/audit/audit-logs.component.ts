@@ -65,7 +65,7 @@ import { EnvironmentBadgeComponent, OutcomeComponent, PagerComponent, prettyJson
             <thead><tr><th>When</th><th>User</th><th>Database</th><th>Operation</th><th>Object</th><th>Key</th><th>Incident</th><th>Rows</th><th>Outcome</th></tr></thead>
             <tbody>
               @for (m of changes(); track m.id) {
-                <tr role="button" (click)="selectedChange.set(m); detailOpen = true">
+                <tr role="button" (click)="selectedChange.set(m); detailOpen.set(true)">
                   <td class="small text-muted text-nowrap">{{ m.creationTime | shortDateTime }}</td>
                   <td>{{ m.userName }}</td>
                   <td>{{ m.databaseContextName }} <sup-env-badge [environment]="m.environment" /></td>
@@ -105,7 +105,7 @@ import { EnvironmentBadgeComponent, OutcomeComponent, PagerComponent, prettyJson
       </div>
     </div>
 
-    <abp-modal [(visible)]="detailOpen" [options]="{ size: 'lg' }">
+    <abp-modal [visible]="detailOpen()" (visibleChange)="detailOpen.set($event)" [options]="{ size: 'lg' }">
       <ng-template #abpHeader><h5>Change details</h5></ng-template>
       <ng-template #abpBody>
         @if (selectedChange(); as m) {
@@ -133,7 +133,7 @@ export class AuditLogsComponent implements OnInit {
   protected access = signal<DatabaseAccessAuditLog[]>([]);
   protected total = signal(0);
   protected selectedChange = signal<DataModificationAuditLog | null>(null);
-  protected detailOpen = false;
+  protected detailOpen = signal(false);
   protected filter: GetAuditLogsInput = { skipCount: 0, maxResultCount: 25 };
   protected from = '';
   protected to = '';

@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { Component, OnInit, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { ContextStateService } from '../../core/context-state.service';
@@ -103,7 +103,10 @@ export class RecordFormComponent implements OnInit {
   protected justification = '';
   protected readonly ColumnDataKind = ColumnDataKind;
 
-  protected hasChanges = computed(() => this.fields().some(f => f.editable && this.current(f) !== f.original));
+  // A method, not a computed: field values are edited in place by ngModel.
+  protected hasChanges(): boolean {
+    return this.fields().some(f => f.editable && this.current(f) !== f.original);
+  }
 
   ngOnInit(): void {
     const values = this.record()?.values ?? {};

@@ -46,7 +46,7 @@ import { CorrectionStatusComponent, EnvironmentBadgeComponent, PagerComponent, R
       </div>
     </div>
 
-    <abp-modal [(visible)]="detailOpen" [options]="{ size: 'lg' }" [suppressUnsavedChangesWarning]="true">
+    <abp-modal [visible]="detailOpen()" (visibleChange)="detailOpen.set($event)" [options]="{ size: 'lg' }" [suppressUnsavedChangesWarning]="true">
       <ng-template #abpHeader><h5>Review request</h5></ng-template>
       <ng-template #abpBody>
         @if (current(); as r) {
@@ -87,7 +87,7 @@ export class ApprovalsComponent implements OnInit {
   protected total = signal(0);
   protected current = signal<CorrectionRequest | null>(null);
   protected busy = signal(false);
-  protected detailOpen = false;
+  protected detailOpen = signal(false);
   protected comment = '';
   protected query: GetCorrectionsInput = { skipCount: 0, maxResultCount: 20 };
 
@@ -115,7 +115,7 @@ export class ApprovalsComponent implements OnInit {
     this.comment = '';
     this.api.getCorrection(r.id).subscribe(full => {
       this.current.set(full);
-      this.detailOpen = true;
+      this.detailOpen.set(true);
     });
   }
 
@@ -129,7 +129,7 @@ export class ApprovalsComponent implements OnInit {
       .pipe(finalize(() => this.busy.set(false)))
       .subscribe(() => {
         this.toaster.success(approve ? 'Approved. The requester can now run it.' : 'Rejected.');
-        this.detailOpen = false;
+        this.detailOpen.set(false);
         this.load(this.query.skipCount ?? 0);
       });
   }

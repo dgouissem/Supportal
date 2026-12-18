@@ -7,6 +7,7 @@ import { DatabaseObjectType, RiskLevel, TableOperations, enumOptions } from '../
 import {
   AuthorizedSchema, AuthorizedTable, DatabaseContext, DiscoveredObject, UpdateAuthorizedColumn, UpdateAuthorizedTable,
 } from '../../core/models';
+import { ContextStateService } from '../../core/context-state.service';
 import { SupportalApiService } from '../../core/supportal-api.service';
 
 const COLUMN_FLAGS: { key: keyof UpdateAuthorizedColumn; label: string; title: string }[] = [
@@ -189,6 +190,7 @@ const COLUMN_FLAGS: { key: keyof UpdateAuthorizedColumn; label: string; title: s
 })
 export class MetadataComponent implements OnInit {
   private api = inject(SupportalApiService);
+  private contextState = inject(ContextStateService);
   private toaster = inject(ToasterService);
   private confirmation = inject(ConfirmationService);
 
@@ -214,7 +216,12 @@ export class MetadataComponent implements OnInit {
   protected hasKey = computed(() => this.table()?.columns.some(c => c.isPrimaryKey) ?? false);
 
   ngOnInit(): void {
-    this.api.getContexts({ maxResultCount: 1000 }).subscribe(r => this.contexts.set(r.items));
+    this.api.getContexts({ maxResultCount: 1000 }).subscribe(r => {
+      this.contexts.set(r.items);
+      // Start on the database selected in the toolbar, if any.
+      const selected = this.contextState.selectedId();
+      if (selected && r.items.some(c => c.id === selected)) this.selectContext(selected);
+    });
   }
 
   selectContext(id: string | null): void {

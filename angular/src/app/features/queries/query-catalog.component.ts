@@ -152,10 +152,10 @@ import { PagerComponent, RiskBadgeComponent, downloadBlob } from '../../shared/u
       </div>
     </sup-context-banner>
 
-    <abp-modal [(visible)]="reviewOpen" [options]="{ size: 'lg' }" [suppressUnsavedChangesWarning]="true">
+    <abp-modal [visible]="reviewOpen()" (visibleChange)="reviewOpen.set($event)" [options]="{ size: 'lg' }" [suppressUnsavedChangesWarning]="true">
       <ng-template #abpHeader><h5>Review the change</h5></ng-template>
       <ng-template #abpBody>
-        @if (preview(); as p) { <sup-correction-review [preview]="p" (done)="reviewOpen = false" /> }
+        @if (preview(); as p) { <sup-correction-review [preview]="p" (done)="reviewOpen.set(false)" /> }
       </ng-template>
     </abp-modal>
   `,
@@ -170,7 +170,7 @@ export class QueryCatalogComponent {
   protected history = signal<QueryExecutionLog[]>([]);
   protected preview = signal<CorrectionPreview | null>(null);
   protected busy = signal(false);
-  protected reviewOpen = false;
+  protected reviewOpen = signal(false);
   protected filter = '';
   protected params: StringMap = {};
   protected incident = '';
@@ -276,7 +276,7 @@ export class QueryCatalogComponent {
       .pipe(finalize(() => this.busy.set(false)))
       .subscribe(p => {
         this.preview.set(p);
-        this.reviewOpen = true;
+        this.reviewOpen.set(true);
       });
   }
 

@@ -7,6 +7,7 @@ import { QueryDefinitionType, QueryKind, QueryParameterType, QueryVersionStatus,
 import {
   CreatePredefinedQuery, CreateQueryVersion, DatabaseContext, PendingQueryVersion, PredefinedQuery, QueryParameter, QueryVersion,
 } from '../../core/models';
+import { ContextStateService } from '../../core/context-state.service';
 import { SupportalApiService } from '../../core/supportal-api.service';
 import { RiskBadgeComponent, VersionStatusComponent } from '../../shared/ui';
 
@@ -102,7 +103,7 @@ function newQuery(): CreatePredefinedQuery {
       } @empty { <div class="text-muted p-3">No queries for this database yet.</div> }
     }
 
-    <abp-modal [(visible)]="editorOpen" [busy]="busy()" [options]="{ size: 'xl' }">
+    <abp-modal [visible]="editorOpen()" (visibleChange)="editorOpen.set($event)" [busy]="busy()" [options]="{ size: 'xl' }">
       <ng-template #abpHeader><h5>{{ editingQuery ? 'New version of ' + editingQuery.code : 'New predefined query' }}</h5></ng-template>
       <ng-template #abpBody>
         <form id="query-form" #f="ngForm" (ngSubmit)="save()">
@@ -167,7 +168,7 @@ function newQuery(): CreatePredefinedQuery {
       </ng-template>
     </abp-modal>
 
-    <abp-modal [(visible)]="reviewOpen" [options]="{ size: 'lg' }">
+    <abp-modal [visible]="reviewOpen()" (visibleChange)="reviewOpen.set($event)" [options]="{ size: 'lg' }">
       <ng-template #abpHeader><h5>Review query version</h5></ng-template>
       <ng-template #abpBody>
         @if (reviewing(); as r) {
@@ -196,6 +197,7 @@ function newQuery(): CreatePredefinedQuery {
 })
 export class QueryAdminComponent implements OnInit {
   private api = inject(SupportalApiService);
+  private contextState = inject(ContextStateService);
   private toaster = inject(ToasterService);
   protected currentUserId = inject(ConfigStateService).getOne('currentUser')?.id;
 
@@ -205,8 +207,8 @@ export class QueryAdminComponent implements OnInit {
   protected pending = signal<PendingQueryVersion[]>([]);
   protected reviewing = signal<PendingQueryVersion | null>(null);
   protected busy = signal(false);
-  protected editorOpen = false;
-  protected reviewOpen = false;
+  protected editorOpen = signal(false);
+  protected reviewOpen = signal(false);
   protected reviewComment = '';
   protected editingQuery: PredefinedQuery | null = null;
   protected query = newQuery();
@@ -219,7 +221,12 @@ export class QueryAdminComponent implements OnInit {
   protected paramTypes = enumOptions(QueryParameterType);
 
   ngOnInit(): void {
-    this.api.getContexts({ maxResultCount: 1000 }).subscribe(r => this.contexts.set(r.items));
+    this.api.getContexts({ maxResultCount: 1000 }).subscribe(r => {
+      this.contexts.set(r.items);
+      // Start on the database selected in the toolbar, if any.
+      const selected = this.contextState.selectedId();
+      if (selected && r.items.some(c => c.id === selected)) this.selectContext(selected);
+    });
     this.loadPending();
   }
 
@@ -242,7 +249,7 @@ export class QueryAdminComponent implements OnInit {
     this.editingQuery = null;
     this.query = newQuery();
     this.version = this.query.initialVersion;
-    this.editorOpen = true;
+    this.editorOpen.set(true);
   }
 
   openVersion(q: PredefinedQuery): void {
@@ -252,7 +259,7 @@ export class QueryAdminComponent implements OnInit {
       ? { definitionType: latest.definitionType, sqlText: latest.sqlText, storedProcedureName: latest.storedProcedureName, changeNote: null,
           expectedColumns: latest.expectedColumns, parameters: latest.parameters.map(p => ({ ...p })) }
       : newVersion();
-    this.editorOpen = true;
+    this.editorOpen.set(true);
   }
 
   addParameter(): void {
@@ -268,7 +275,7 @@ export class QueryAdminComponent implements OnInit {
     this.busy.set(true);
     call.pipe(finalize(() => this.busy.set(false))).subscribe(() => {
       this.toaster.success('Saved as a draft. Submit it for review when ready.');
-      this.editorOpen = false;
+      this.editorOpen.set(false);
       this.load();
     });
   }
@@ -284,7 +291,7 @@ export class QueryAdminComponent implements OnInit {
   review(p: PendingQueryVersion): void {
     this.reviewComment = '';
     this.reviewing.set(p);
-    this.reviewOpen = true;
+    this.reviewOpen.set(true);
   }
 
   reviewVersion(q: PredefinedQuery, v: QueryVersion): void {
@@ -301,7 +308,7 @@ export class QueryAdminComponent implements OnInit {
       .pipe(finalize(() => this.busy.set(false)))
       .subscribe(() => {
         this.toaster.success(approve ? 'Approved. Activate the query to publish it in the catalog.' : 'Rejected.');
-        this.reviewOpen = false;
+        this.reviewOpen.set(false);
         this.load();
         this.loadPending();
       });
