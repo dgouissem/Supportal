@@ -1,0 +1,20 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Version>0.1.0</Version>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <AbpVersion>10.7.1</AbpVersion>
+    <LeptonXLiteVersion>5.7.1</LeptonXLiteVersion>
+    <EfCoreVersion>10.0.16</EfCoreVersion>
+    <MicrosoftPackageVersion>10.0.16</MicrosoftPackageVersion>
+  </PropertyGroup>
+  <!-- Security pins: lift transitive packages with published advisories to the patched servicing release. -->
+  <ItemGroup Condition="'$(UsingMicrosoftNETSdkWeb)' != 'true'">
+    <PackageReference Include="Microsoft.Extensions.Identity.Core" Version="$(MicrosoftPackageVersion)" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="$(MicrosoftPackageVersion)" />
+    <PackageReference Include="System.Security.Cryptography.Xml" Version="$(MicrosoftPackageVersion)" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="$(MicrosoftPackageVersion)" />
+  </ItemGroup>
+</Project>
