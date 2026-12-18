@@ -5,6 +5,7 @@ using Supportal.Dashboard;
 using Supportal.Safety;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
+using Volo.Abp.Uow;
 
 namespace Supportal.Controllers;
 
@@ -18,8 +19,10 @@ public class DataCorrectionController : SupportalController, IDataCorrectionAppS
 
     [HttpPost("contexts/{contextId}/prepare-record-change")] public Task<CorrectionPreviewDto> PrepareRecordChangeAsync(Guid contextId, PrepareRecordChangeInput input) => _service.PrepareRecordChangeAsync(contextId, input);
     [HttpPost("contexts/{contextId}/prepare-query-execution")] public Task<CorrectionPreviewDto> PrepareQueryExecutionAsync(Guid contextId, PrepareQueryExecutionInput input) => _service.PrepareQueryExecutionAsync(contextId, input);
-    [HttpPost("{id}/submit")] public Task<DataCorrectionRequestDto> SubmitAsync(Guid id, SubmitCorrectionInput input) => _service.SubmitAsync(id, input);
-    [HttpPost("{id}/execute")] public Task<DataCorrectionRequestDto> ExecuteAsync(Guid id, ExecuteCorrectionInput input) => _service.ExecuteAsync(id, input);
+    // Execution commits in steps (mark executing, write the target, record the outcome); an outer request
+    // transaction would hide those steps from each other, so these two actions run without one.
+    [HttpPost("{id}/submit"), UnitOfWork(isTransactional: false)] public Task<DataCorrectionRequestDto> SubmitAsync(Guid id, SubmitCorrectionInput input) => _service.SubmitAsync(id, input);
+    [HttpPost("{id}/execute"), UnitOfWork(isTransactional: false)] public Task<DataCorrectionRequestDto> ExecuteAsync(Guid id, ExecuteCorrectionInput input) => _service.ExecuteAsync(id, input);
     [HttpPost("{id}/cancel")] public Task<DataCorrectionRequestDto> CancelAsync(Guid id) => _service.CancelAsync(id);
     [HttpGet("{id}")] public Task<DataCorrectionRequestDto> GetAsync(Guid id) => _service.GetAsync(id);
     [HttpGet] public Task<PagedResultDto<DataCorrectionRequestDto>> GetListAsync([FromQuery] GetCorrectionsInput input) => _service.GetListAsync(input);

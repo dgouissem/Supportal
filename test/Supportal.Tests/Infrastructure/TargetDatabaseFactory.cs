@@ -16,7 +16,8 @@ CREATE TABLE Customers (
     Status TEXT NOT NULL,
     CreditLimit NUMERIC,
     Ssn TEXT,
-    InternalNotes TEXT
+    InternalNotes TEXT,
+    RowVersion INTEGER NOT NULL DEFAULT 1
 );
 CREATE TABLE AppSecrets (Id INTEGER PRIMARY KEY, Secret TEXT);
 CREATE VIEW ActiveCustomers AS SELECT Id, Name FROM Customers WHERE Status = 'ACTIVE';

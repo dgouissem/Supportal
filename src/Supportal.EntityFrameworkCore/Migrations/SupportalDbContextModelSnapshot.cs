@@ -287,6 +287,10 @@ namespace Supportal.Migrations
                         .HasColumnType("nvarchar(40)")
                         .HasColumnName("ConcurrencyStamp");
 
+                    b.Property<string>("ConcurrencyTokensJson")
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
                     b.Property<int>("ContextConfigurationVersion")
                         .HasColumnType("int");
 

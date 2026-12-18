@@ -4,8 +4,8 @@ obj/
 .vs/
 .idea/
 node_modules/
-src/Supportal.Web/wwwroot/libs/
-src/Supportal.Web/Logs/
+src/Supportal.HttpApi.Host/wwwroot/libs/
+**/Logs/
 src/Supportal.DbMigrator/Logs/
 *.db
 *.db-shm

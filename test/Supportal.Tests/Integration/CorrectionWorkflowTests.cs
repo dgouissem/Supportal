@@ -111,6 +111,29 @@ public class CorrectionWorkflowTests : SupportalTestBase
     }
 
     [Fact]
+    public async Task Concurrency_token_detects_a_change_to_any_column()
+    {
+        // RowVersion stays hidden from users but is checked on every write.
+        await AsUserAsync(AdminId, () => GetRequiredService<IMetadataAppService>().UpdateColumnsAsync(CrmContextId, CustomersTableId, new List<UpdateAuthorizedColumnDto>
+        {
+            new() { ColumnName = "RowVersion", IsVisible = false, IsConcurrencyToken = true }
+        }));
+
+        var preview = await AsUserAsync(EngineerId, () => Corrections.PrepareRecordChangeAsync(CrmContextId,
+            UpdateCustomer(CustomersTableId, "1", new() { ["Status"] = "BLOCKED" })));
+        preview.Request.Details.ShouldNotContain(d => d.ColumnName == "RowVersion");
+
+        // Another application edits a different column and bumps the version.
+        TargetDatabaseFactory.Execute(CrmPath, "UPDATE Customers SET Email = 'alice2@example.com', RowVersion = RowVersion + 1 WHERE Id = 1");
+
+        var result = await AsUserAsync(EngineerId, () => Corrections.SubmitAsync(preview.Request.Id, new SubmitCorrectionInput { Confirmed = true }));
+        result.Status.ShouldBe(CorrectionStatus.Failed);
+        result.ExecutionError!.ShouldContain(SupportalErrorCodes.CorrectionConcurrencyConflict);
+        result.ExecutionError!.ShouldContain("changed by someone else");
+        TargetDatabaseFactory.Scalar(CrmPath, "SELECT Status FROM Customers WHERE Id = 1").ShouldBe("ACTIVE");
+    }
+
+    [Fact]
     public async Task Values_are_validated_against_the_column_rules()
     {
         var invalid = await Should.ThrowAsync<BusinessException>(() => AsUserAsync(EngineerId, () => Corrections.PrepareRecordChangeAsync(CrmContextId,
