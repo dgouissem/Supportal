@@ -29,6 +29,12 @@ public class DataCorrectionRequest : FullAuditedAggregateRoot<Guid>
     /// <summary>Primary key of the target record as canonical JSON (column → invariant string).</summary>
     public string? RecordKeyJson { get; private set; }
 
+    /// <summary>
+    /// Values of the table's concurrency token columns (for example a rowversion) read when the change was prepared.
+    /// The write only succeeds if they are unchanged, so any concurrent edit of the row is detected.
+    /// </summary>
+    public string? ConcurrencyTokensJson { get; private set; }
+
     public Guid? PredefinedQueryId { get; private set; }
     public int? QueryVersionNumber { get; private set; }
     public string? QueryParametersJson { get; private set; }
@@ -88,7 +94,7 @@ public class DataCorrectionRequest : FullAuditedAggregateRoot<Guid>
         OnPayloadChanged();
     }
 
-    public void SetRecordTarget(AuthorizedTable table, string? recordKeyJson, IEnumerable<DataCorrectionDetail> details)
+    public void SetRecordTarget(AuthorizedTable table, string? recordKeyJson, IEnumerable<DataCorrectionDetail> details, string? concurrencyTokensJson = null)
     {
         EnsureEditable();
         if (Operation == CorrectionOperationType.ExecuteQuery)
@@ -105,6 +111,7 @@ public class DataCorrectionRequest : FullAuditedAggregateRoot<Guid>
         SchemaName = table.SchemaName;
         TableName = table.TableName;
         RecordKeyJson = Check.Length(recordKeyJson, nameof(recordKeyJson), CorrectionConsts.MaxRecordKeyLength);
+        ConcurrencyTokensJson = Check.Length(concurrencyTokensJson, nameof(concurrencyTokensJson), CorrectionConsts.MaxRecordKeyLength);
         Details.Clear();
         foreach (var detail in details)
         {
@@ -271,6 +278,7 @@ public class DataCorrectionRequest : FullAuditedAggregateRoot<Guid>
         sb.Append("op=").Append((int)Operation).Append('|');
         sb.Append("tbl=").Append(AuthorizedTableId).Append(':').Append(SchemaName).Append('.').Append(TableName).Append('|');
         sb.Append("key=").Append(RecordKeyJson).Append('|');
+        sb.Append("tok=").Append(ConcurrencyTokensJson).Append('|');
         sb.Append("qry=").Append(PredefinedQueryId).Append(':').Append(QueryVersionNumber).Append(':').Append(QueryParametersJson).Append('|');
         sb.Append("inc=").Append(IncidentReference).Append('|');
         foreach (var detail in Details.OrderBy(d => d.ColumnName, StringComparer.OrdinalIgnoreCase))

@@ -185,6 +185,7 @@ public static class SupportalDbContextModelCreatingExtensions
             b.Property(x => x.SchemaName).HasMaxLength(MetadataConsts.MaxIdentifierLength);
             b.Property(x => x.TableName).HasMaxLength(MetadataConsts.MaxIdentifierLength);
             b.Property(x => x.RecordKeyJson).HasMaxLength(CorrectionConsts.MaxRecordKeyLength);
+            b.Property(x => x.ConcurrencyTokensJson).HasMaxLength(CorrectionConsts.MaxRecordKeyLength);
             b.Property(x => x.IncidentReference).IsRequired().HasMaxLength(CorrectionConsts.MaxIncidentReferenceLength);
             b.Property(x => x.Justification).IsRequired().HasMaxLength(CorrectionConsts.MaxJustificationLength);
             b.Property(x => x.RequesterUserName).HasMaxLength(256);

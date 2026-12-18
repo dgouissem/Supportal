@@ -38,6 +38,9 @@ public class SupportalDomainSharedModule : AbpModule
                 .AddVirtualJson("/Localization/Supportal");
 
             options.DefaultResourceType = typeof(SupportalResource);
+
+            // The UI language list; the theme's language switch needs at least one entry.
+            options.Languages.Add(new LanguageInfo("en", "en", "English"));
         });
 
         Configure<AbpExceptionLocalizationOptions>(options =>

@@ -1,4 +1,6 @@
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using Supportal.Localization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Supportal.Auditing;
@@ -108,6 +110,7 @@ public class DataCorrectionManager : SupportalDomainService
         // Reads of the current row use read credentials; nothing is modified during preparation.
         var resolvedRead = await _contextResolver.ResolveAsync(contextId, DatabaseAccessIntent.Read, cancellationToken);
         string? keyJson = null;
+        string? tokensJson = null;
         var details = new List<DataCorrectionDetail>();
 
         if (operation == CorrectionOperationType.Create)
@@ -129,6 +132,11 @@ public class DataCorrectionManager : SupportalDomainService
             keyJson = SerializeKey(canonicalKey);
             var current = await _recordManager.GetAsync(resolvedRead, TableDescriptor.ForWrite(table), key, cancellationToken)
                           ?? throw new BusinessException(SupportalErrorCodes.RecordNotFound);
+
+            var tokens = table.Columns
+                .Where(c => c.IsConcurrencyToken && !c.IsPrimaryKey)
+                .ToDictionary(c => c.ColumnName, c => ColumnValueConverter.ToInvariantString(current.GetValueOrDefault(c.ColumnName)));
+            tokensJson = tokens.Count > 0 ? SerializeKey(tokens) : null;
 
             if (operation == CorrectionOperationType.Update)
             {
@@ -158,7 +166,7 @@ public class DataCorrectionManager : SupportalDomainService
             }
         }
 
-        request.SetRecordTarget(table, keyJson, details);
+        request.SetRecordTarget(table, keyJson, details, tokensJson);
         var risk = await ClassifyAsync(context, operation, table.RiskLevel, table.AlwaysRequireApproval, table.MaxAffectedRecords);
         return new PreparedCorrection(request, risk);
     }
@@ -254,6 +262,12 @@ public class DataCorrectionManager : SupportalDomainService
     /// </summary>
     public virtual async Task<DataCorrectionRequest> ExecuteAsync(Guid requestId, CancellationToken cancellationToken = default)
     {
+        if (_unitOfWorkManager.Current?.Options.IsTransactional == true)
+        {
+            // Each step below commits on its own. Inside an ambient transaction they would not see each other.
+            throw new AbpException("Corrections must be executed outside a transactional unit of work.");
+        }
+
         DatabaseContext context;
         DataCorrectionRequest request;
 
@@ -305,7 +319,7 @@ public class DataCorrectionManager : SupportalDomainService
         }
         catch (Exception ex)
         {
-            error = ex is BusinessException be ? $"{be.Code}: {be.Message}" : "Unexpected error while executing the correction.";
+            error = DescribeError(ex);
             Logger.LogException(ex);
         }
 
@@ -385,6 +399,7 @@ public class DataCorrectionManager : SupportalDomainService
                     }
                 }
 
+                AddConcurrencyTokens(table, request, expected);
                 var updated = await _recordManager.UpdateAsync(resolved, descriptor, key, newValues, expected, 1, cancellationToken);
                 if (updated == 0)
                 {
@@ -407,6 +422,7 @@ public class DataCorrectionManager : SupportalDomainService
                     }
                 }
 
+                AddConcurrencyTokens(table, request, expected);
                 var deleted = await _recordManager.DeleteAsync(resolved, descriptor, key, expected, 1, cancellationToken);
                 if (deleted == 0)
                 {
@@ -526,6 +542,41 @@ public class DataCorrectionManager : SupportalDomainService
             ? new Dictionary<string, string?>()
             : JsonSerializer.Deserialize<Dictionary<string, string?>>(keyJson) ?? new();
         return ParseKey(table, values).Key;
+    }
+
+    /// <summary>Error text stored on the request and in the audit: the error code plus its localized message, never a stack trace.</summary>
+    protected virtual string DescribeError(Exception ex)
+    {
+        if (ex is not BusinessException { Code: not null } be)
+        {
+            return "Unexpected error while executing the correction.";
+        }
+
+        var localizer = LazyServiceProvider.LazyGetRequiredService<IStringLocalizer<SupportalResource>>();
+        var text = localizer[be.Code].Value;
+        foreach (var key in be.Data.Keys)
+        {
+            text = text.Replace("{" + key + "}", be.Data[key]?.ToString());
+        }
+
+        return $"{be.Code}: {text}";
+    }
+
+    /// <summary>Adds the token values captured at preparation to the expected values of an update or delete.</summary>
+    private static void AddConcurrencyTokens(AuthorizedTable table, DataCorrectionRequest request, IDictionary<string, object?> expected)
+    {
+        if (string.IsNullOrEmpty(request.ConcurrencyTokensJson))
+        {
+            return;
+        }
+
+        var tokens = JsonSerializer.Deserialize<Dictionary<string, string?>>(request.ConcurrencyTokensJson) ?? new();
+        foreach (var (name, value) in tokens)
+        {
+            // A token column removed from the allowlist since preparation can no longer be checked: refuse.
+            var column = table.FindColumn(name) ?? throw new BusinessException(SupportalErrorCodes.CorrectionConcurrencyConflict);
+            expected[column.ColumnName] = ColumnValueConverter.FromInvariantString(column.DataKind, value, column.ColumnName);
+        }
     }
 
     public static string SerializeKey(IDictionary<string, string?> key) =>
