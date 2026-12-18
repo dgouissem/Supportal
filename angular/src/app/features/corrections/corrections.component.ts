@@ -69,7 +69,7 @@ import { CorrectionStatusComponent, EnvironmentBadgeComponent, PagerComponent, R
             </ul>
           }
           @if (r.executionError) { <div class="alert alert-danger mt-3 mb-0 small">{{ r.executionError }}</div> }
-          @if (r.status === CorrectionStatus.Executed) { <div class="alert alert-success mt-3 mb-0 small">Executed {{ r.executedTime | shortDateTime }}. {{ r.affectedRows }} row(s) affected.</div> }
+          @if (r.status === CorrectionStatus.Executed) { <div class="alert alert-success mt-3 mb-0 small">Executed @if (r.executedTime) { {{ r.executedTime | shortDateTime }} }. {{ r.affectedRows }} row(s) affected.</div> }
 
           @if (r.status === CorrectionStatus.Approved && r.isMine) {
             <hr />
