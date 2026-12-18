@@ -89,6 +89,17 @@
     "Supportal:Target:0003": "The target database is unavailable.",
     "Supportal:Target:0004": "The change violates a constraint in the target database: {reason}",
     "Supportal:Context:CodeImmutable": "A database context's code can't be changed after it is created.",
-    "Supportal:UserNotFound": "No user named {0} was found."
+    "Supportal:UserNotFound": "No user named {0} was found.",
+    "Menu:Dashboard": "Dashboard",
+    "Menu:DataExplorer": "Data explorer",
+    "Menu:QueryCatalog": "Query catalog",
+    "Menu:DataCorrections": "Data corrections",
+    "Menu:Approvals": "Approvals",
+    "Menu:AuditLogs": "Audit logs",
+    "Menu:Administration": "Supportal admin",
+    "Menu:DatabaseContexts": "Database contexts",
+    "Menu:Metadata": "Tables and columns",
+    "Menu:QueryManagement": "Predefined queries",
+    "Menu:Safety": "Safety and providers"
   }
 }
